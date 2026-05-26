@@ -1,0 +1,668 @@
+openapi: "3.0.0"
+info:
+  title: "示例API"
+  description: "用于测试API Fuzzer的示例OpenAPI规范"
+  version: "1.0.0"
+servers:
+  - url: "http://localhost:8080/api"
+paths:
+  /users:
+    get:
+      summary: "获取用户列表"
+      description: "返回所有用户的列表"
+      operationId: "getUsers"
+      tags:
+        - "用户管理"
+      parameters:
+        - name: "page"
+          in: "query"
+          description: "页码"
+          required: false
+          schema:
+            type: "integer"
+            default: 1
+            minimum: 1
+        - name: "limit"
+          in: "query"
+          description: "每页数量"
+          required: false
+          schema:
+            type: "integer"
+            default: 20
+            minimum: 1
+            maximum: 100
+        - name: "search"
+          in: "query"
+          description: "搜索关键词"
+          required: false
+          schema:
+            type: "string"
+            maxLength: 100
+      responses:
+        '200':
+          description: "成功返回用户列表"
+          content:
+            application/json:
+              schema:
+                type: "array"
+                items:
+                  $ref: "#/components/schemas/User"
+    post:
+      summary: "创建用户"
+      description: "创建一个新用户"
+      operationId: "createUser"
+      tags:
+        - "用户管理"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UserInput"
+      responses:
+        '201':
+          description: "用户创建成功"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+        '400':
+          description: "请求参数错误"
+  /users/{id}:
+    get:
+      summary: "获取用户详情"
+      description: "根据ID获取用户详细信息"
+      operationId: "getUserById"
+      tags:
+        - "用户管理"
+      parameters:
+        - name: "id"
+          in: "path"
+          description: "用户ID"
+          required: true
+          schema:
+            type: "integer"
+        - name: "include"
+          in: "query"
+          description: "包含的关联数据"
+          required: false
+          schema:
+            type: "string"
+            enum: ["profile", "settings", "all"]
+      responses:
+        '200':
+          description: "成功返回用户详情"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+        '404':
+          description: "用户不存在"
+    put:
+      summary: "更新用户"
+      description: "更新用户信息"
+      operationId: "updateUser"
+      tags:
+        - "用户管理"
+      parameters:
+        - name: "id"
+          in: "path"
+          description: "用户ID"
+          required: true
+          schema:
+            type: "integer"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UserInput"
+      responses:
+        '200':
+          description: "用户更新成功"
+        '404':
+          description: "用户不存在"
+    delete:
+      summary: "删除用户"
+      description: "删除指定用户"
+      operationId: "deleteUser"
+      tags:
+        - "用户管理"
+      parameters:
+        - name: "id"
+          in: "path"
+          description: "用户ID"
+          required: true
+          schema:
+            type: "integer"
+      responses:
+        '204':
+          description: "用户删除成功"
+        '404':
+          description: "用户不存在"
+  /login:
+    post:
+      summary: "用户登录"
+      description: "验证用户凭据并返回认证令牌"
+      operationId: "login"
+      tags:
+        - "认证"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: "object"
+              required:
+                - "username"
+                - "password"
+              properties:
+                username:
+                  type: "string"
+                  description: "用户名"
+                password:
+                  type: "string"
+                  description: "密码"
+                  format: "password"
+                remember_me:
+                  type: "boolean"
+                  description: "记住登录状态"
+      responses:
+        '200':
+          description: "登录成功"
+          content:
+            application/json:
+              schema:
+                type: "object"
+                properties:
+                  token:
+                    type: "string"
+                  expires_in:
+                    type: "integer"
+        '401':
+          description: "认证失败"
+  /products:
+    get:
+      summary: "获取产品列表"
+      description: "返回产品列表，支持搜索和过滤"
+      operationId: "getProducts"
+      tags:
+        - "产品管理"
+      parameters:
+        - name: "category"
+          in: "query"
+          description: "产品分类"
+          required: false
+          schema:
+            type: "string"
+        - name: "price_min"
+          in: "query"
+          description: "最低价格"
+          required: false
+          schema:
+            type: "number"
+            format: "float"
+        - name: "price_max"
+          in: "query"
+          description: "最高价格"
+          required: false
+          schema:
+            type: "number"
+            format: "float"
+        - name: "sort_by"
+          in: "query"
+          description: "排序字段"
+          required: false
+          schema:
+            type: "string"
+            enum: ["name", "price", "created_at"]
+        - name: "sort_order"
+          in: "query"
+          description: "排序顺序"
+          required: false
+          schema:
+            type: "string"
+            enum: ["asc", "desc"]
+      responses:
+        '200':
+          description: "成功返回产品列表"
+  /products/search:
+    get:
+      summary: "搜索产品"
+      description: "根据关键词搜索产品"
+      operationId: "searchProducts"
+      tags:
+        - "产品管理"
+      parameters:
+        - name: "q"
+          in: "query"
+          description: "搜索关键词"
+          required: true
+          schema:
+            type: "string"
+            minLength: 1
+            maxLength: 200
+      responses:
+        '200':
+          description: "搜索结果"
+  /orders:
+    post:
+      summary: "创建订单"
+      description: "创建新的订单"
+      operationId: "createOrder"
+      tags:
+        - "订单管理"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: "object"
+              required:
+                - "product_id"
+                - "quantity"
+              properties:
+                product_id:
+                  type: "integer"
+                  description: "产品ID"
+                quantity:
+                  type: "integer"
+                  description: "数量"
+                  minimum: 1
+                coupon_code:
+                  type: "string"
+                  description: "优惠券代码"
+                notes:
+                  type: "string"
+                  description: "订单备注"
+      responses:
+        '201':
+          description: "订单创建成功"
+        '400':
+          description: "无效的订单数据"
+  /files/upload:
+    post:
+      summary: "上传文件"
+      description: "上传文件到服务器"
+      operationId: "uploadFile"
+      tags:
+        - "文件管理"
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: "object"
+              properties:
+                file:
+                  type: "string"
+                  format: "binary"
+                filename:
+                  type: "string"
+                description:
+                  type: "string"
+      responses:
+        '201':
+          description: "文件上传成功"
+  /search:
+    get:
+      summary: "全局搜索"
+      description: "在整个系统中搜索内容"
+      operationId: "globalSearch"
+      tags:
+        - "搜索"
+      parameters:
+        - name: "query"
+          in: "query"
+          description: "搜索查询"
+          required: true
+          schema:
+            type: "string"
+        - name: "type"
+          in: "query"
+          description: "搜索类型"
+          required: false
+          schema:
+            type: "string"
+            enum: ["users", "products", "orders", "all"]
+        - name: "page"
+          in: "query"
+          description: "页码"
+          required: false
+          schema:
+            type: "integer"
+        - name: "size"
+          in: "query"
+          description: "每页大小"
+          required: false
+          schema:
+            type: "integer"
+      responses:
+        '200':
+          description: "搜索结果"
+
+  /advanced-orders:
+    post:
+      summary: "创建高级订单 (allOf/oneOf/anyOf 组合测试)"
+      description: "测试复杂 schema 组合模式，包括嵌套对象和数组"
+      operationId: "createAdvancedOrder"
+      tags:
+        - "订单管理"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AdvancedOrder"
+      responses:
+        '201':
+          description: "订单创建成功"
+
+  /payments:
+    post:
+      summary: "处理支付 (oneOf 测试)"
+      description: "支持多种支付方式的 oneOf schema 测试"
+      operationId: "processPayment"
+      tags:
+        - "支付"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PaymentMethod"
+      responses:
+        '200':
+          description: "支付处理成功"
+
+  /discounts:
+    post:
+      summary: "应用折扣 (anyOf 测试)"
+      description: "支持多种折扣类型的 anyOf schema 测试"
+      operationId: "applyDiscount"
+      tags:
+        - "促销"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Discount"
+      responses:
+        '200':
+          description: "折扣应用成功"
+
+  /users/profile:
+    post:
+      summary: "更新用户资料 (allOf 测试)"
+      description: "使用 allOf 组合基础实体和用户资料"
+      operationId: "updateUserProfile"
+      tags:
+        - "用户管理"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UserProfile"
+      responses:
+        '200':
+          description: "资料更新成功"
+components:
+  schemas:
+    BaseEntity:
+      type: "object"
+      required:
+        - "id"
+        - "created_at"
+      properties:
+        id:
+          type: "integer"
+          description: "唯一标识符"
+        created_at:
+          type: "string"
+          format: "date-time"
+          description: "创建时间"
+        updated_at:
+          type: "string"
+          format: "date-time"
+          description: "更新时间"
+
+    Address:
+      type: "object"
+      required:
+        - "street"
+        - "city"
+      properties:
+        street:
+          type: "string"
+          maxLength: 200
+        city:
+          type: "string"
+          maxLength: 100
+        state:
+          type: "string"
+          maxLength: 100
+        zip_code:
+          type: "string"
+          maxLength: 20
+        country:
+          type: "string"
+          maxLength: 100
+
+    User:
+      type: "object"
+      properties:
+        id:
+          type: "integer"
+        username:
+          type: "string"
+        email:
+          type: "string"
+          format: "email"
+        created_at:
+          type: "string"
+          format: "date-time"
+
+    UserProfile:
+      allOf:
+        - $ref: "#/components/schemas/BaseEntity"
+        - type: "object"
+          required:
+            - "username"
+            - "email"
+          properties:
+            username:
+              type: "string"
+              minLength: 3
+              maxLength: 50
+            email:
+              type: "string"
+              format: "email"
+            password:
+              type: "string"
+              format: "password"
+              minLength: 8
+            age:
+              type: "integer"
+              minimum: 0
+              maximum: 150
+            phone:
+              type: "string"
+            address:
+              $ref: "#/components/schemas/Address"
+            preferences:
+              type: "object"
+              properties:
+                theme:
+                  type: "string"
+                  enum:
+                    - "light"
+                    - "dark"
+                    - "auto"
+                  default: "light"
+                notifications:
+                  type: "boolean"
+                  default: true
+                language:
+                  type: "string"
+                  default: "zh-CN"
+
+    UserInput:
+      type: "object"
+      required:
+        - "username"
+        - "email"
+        - "password"
+      properties:
+        username:
+          type: "string"
+          minLength: 3
+          maxLength: 50
+        email:
+          type: "string"
+          format: "email"
+        password:
+          type: "string"
+          format: "password"
+          minLength: 8
+        age:
+          type: "integer"
+          minimum: 0
+          maximum: 150
+        phone:
+          type: "string"
+        address:
+          type: "string"
+
+    CreditCardPayment:
+      type: "object"
+      required:
+        - "card_number"
+        - "exp_month"
+        - "exp_year"
+        - "cvv"
+      properties:
+        card_number:
+          type: "string"
+          minLength: 13
+          maxLength: 19
+        exp_month:
+          type: "integer"
+          minimum: 1
+          maximum: 12
+        exp_year:
+          type: "integer"
+          minimum: 2024
+          maximum: 2035
+        cvv:
+          type: "string"
+          minLength: 3
+          maxLength: 4
+        cardholder_name:
+          type: "string"
+
+    PayPalPayment:
+      type: "object"
+      required:
+        - "paypal_email"
+      properties:
+        paypal_email:
+          type: "string"
+          format: "email"
+
+    PaymentMethod:
+      oneOf:
+        - $ref: "#/components/schemas/CreditCardPayment"
+        - $ref: "#/components/schemas/PayPalPayment"
+      discriminator:
+        propertyName: "payment_type"
+
+    Discount:
+      anyOf:
+        - type: "object"
+          required:
+            - "percentage"
+          properties:
+            percentage:
+              type: "number"
+              format: "float"
+              minimum: 0
+              maximum: 100
+        - type: "object"
+          required:
+            - "fixed_amount"
+          properties:
+            fixed_amount:
+              type: "number"
+              format: "float"
+              minimum: 0
+
+    OrderItem:
+      type: "object"
+      required:
+        - "product_id"
+        - "quantity"
+        - "price"
+      properties:
+        product_id:
+          type: "integer"
+        product_name:
+          type: "string"
+        quantity:
+          type: "integer"
+          minimum: 1
+        price:
+          type: "number"
+          format: "float"
+          minimum: 0
+        attributes:
+          type: "object"
+          additionalProperties:
+            type: "string"
+
+    AdvancedOrder:
+      allOf:
+        - $ref: "#/components/schemas/BaseEntity"
+        - type: "object"
+          required:
+            - "order_no"
+            - "items"
+            - "total_amount"
+          properties:
+            order_no:
+              type: "string"
+              pattern: "^ORD[0-9]{8,}$"
+            customer_id:
+              type: "integer"
+            items:
+              type: "array"
+              minItems: 1
+              items:
+                $ref: "#/components/schemas/OrderItem"
+            total_amount:
+              type: "number"
+              format: "float"
+              minimum: 0
+            discount:
+              $ref: "#/components/schemas/Discount"
+            payment:
+              $ref: "#/components/schemas/PaymentMethod"
+            shipping_address:
+              $ref: "#/components/schemas/Address"
+            status:
+              type: "string"
+              enum:
+                - "pending"
+                - "paid"
+                - "shipped"
+                - "delivered"
+                - "cancelled"
+              default: "pending"
+            notes:
+              type: "string"
+              maxLength: 1000
+            tags:
+              type: "array"
+              items:
+                type: "string"

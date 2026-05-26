@@ -1,0 +1,468 @@
+openapi: "3.0.0"
+info:
+  title: "组合模式测试API"
+  description: "用于测试 allOf/oneOf/anyOf 和嵌套对象解析的 OpenAPI 规范"
+  version: "1.0.0"
+servers:
+  - url: "http://localhost:8080/api"
+components:
+  schemas:
+    BaseEntity:
+      type: object
+      required:
+        - id
+        - created_at
+      properties:
+        id:
+          type: integer
+          description: "实体唯一ID"
+        created_at:
+          type: string
+          format: date-time
+          description: "创建时间"
+        updated_at:
+          type: string
+          format: date-time
+          description: "更新时间"
+
+    Address:
+      type: object
+      required:
+        - street
+        - city
+      properties:
+        street:
+          type: string
+          maxLength: 200
+          description: "街道地址"
+        city:
+          type: string
+          maxLength: 100
+          description: "城市"
+        state:
+          type: string
+          maxLength: 100
+          description: "省份/州"
+        zip_code:
+          type: string
+          maxLength: 20
+          description: "邮政编码"
+        country:
+          type: string
+          maxLength: 100
+          description: "国家"
+
+    Contact:
+      type: object
+      properties:
+        phone:
+          type: string
+          description: "电话号码"
+        email:
+          type: string
+          format: email
+          description: "联系邮箱"
+        website:
+          type: string
+          format: uri
+          description: "个人网站"
+
+    UserProfile:
+      allOf:
+        - $ref: "#/components/schemas/BaseEntity"
+        - type: object
+          required:
+            - username
+            - email
+          properties:
+            username:
+              type: string
+              minLength: 3
+              maxLength: 50
+              description: "用户名"
+            email:
+              type: string
+              format: email
+              description: "用户邮箱"
+            first_name:
+              type: string
+              maxLength: 100
+              description: "名字"
+            last_name:
+              type: string
+              maxLength: 100
+              description: "姓氏"
+            age:
+              type: integer
+              minimum: 0
+              maximum: 150
+              description: "年龄"
+            gender:
+              type: string
+              enum:
+                - male
+                - female
+                - other
+              description: "性别"
+            address:
+              $ref: "#/components/schemas/Address"
+            contact:
+              $ref: "#/components/schemas/Contact"
+            preferences:
+              type: object
+              properties:
+                theme:
+                  type: string
+                  enum:
+                    - light
+                    - dark
+                    - auto
+                  default: "light"
+                notifications:
+                  type: boolean
+                  default: true
+                language:
+                  type: string
+                  default: "zh-CN"
+
+    CreditCardPayment:
+      type: object
+      required:
+        - card_number
+        - exp_month
+        - exp_year
+        - cvv
+      properties:
+        card_number:
+          type: string
+          minLength: 13
+          maxLength: 19
+          description: "卡号"
+        exp_month:
+          type: integer
+          minimum: 1
+          maximum: 12
+          description: "过期月份"
+        exp_year:
+          type: integer
+          minimum: 2024
+          maximum: 2035
+          description: "过期年份"
+        cvv:
+          type: string
+          minLength: 3
+          maxLength: 4
+          description: "CVV码"
+        cardholder_name:
+          type: string
+          description: "持卡人姓名"
+
+    PayPalPayment:
+      type: object
+      required:
+        - paypal_email
+      properties:
+        paypal_email:
+          type: string
+          format: email
+          description: "PayPal邮箱"
+
+    AlipayPayment:
+      type: object
+      required:
+        - alipay_account
+      properties:
+        alipay_account:
+          type: string
+          description: "支付宝账号"
+
+    PaymentMethod:
+      oneOf:
+        - $ref: "#/components/schemas/CreditCardPayment"
+        - $ref: "#/components/schemas/PayPalPayment"
+        - $ref: "#/components/schemas/AlipayPayment"
+      discriminator:
+        propertyName: payment_type
+
+    OrderItem:
+      type: object
+      required:
+        - product_id
+        - quantity
+        - price
+      properties:
+        product_id:
+          type: integer
+          description: "产品ID"
+        product_name:
+          type: string
+          description: "产品名称"
+        quantity:
+          type: integer
+          minimum: 1
+          description: "数量"
+        price:
+          type: number
+          format: float
+          minimum: 0
+          description: "单价"
+        attributes:
+          type: object
+          additionalProperties:
+            type: string
+          description: "商品属性"
+
+    Discount:
+      anyOf:
+        - type: object
+          required:
+            - percentage
+          properties:
+            percentage:
+              type: number
+              format: float
+              minimum: 0
+              maximum: 100
+              description: "折扣百分比"
+        - type: object
+          required:
+            - fixed_amount
+          properties:
+            fixed_amount:
+              type: number
+              format: float
+              minimum: 0
+              description: "固定减免金额"
+        - type: object
+          required:
+            - buy_n_get_m_free
+          properties:
+            buy_n_get_m_free:
+              type: object
+              properties:
+                buy:
+                  type: integer
+                  minimum: 1
+                get:
+                  type: integer
+                  minimum: 1
+
+    Order:
+      allOf:
+        - $ref: "#/components/schemas/BaseEntity"
+        - type: object
+          required:
+            - order_no
+            - customer_id
+            - items
+            - total_amount
+          properties:
+            order_no:
+              type: string
+              pattern: "^ORD[0-9]{8,}$"
+              description: "订单号"
+            customer_id:
+              type: integer
+              description: "客户ID"
+            items:
+              type: array
+              minItems: 1
+              items:
+                $ref: "#/components/schemas/OrderItem"
+              description: "订单商品列表"
+            total_amount:
+              type: number
+              format: float
+              minimum: 0
+              description: "订单总金额"
+            discount:
+              $ref: "#/components/schemas/Discount"
+            payment:
+              $ref: "#/components/schemas/PaymentMethod"
+            shipping_address:
+              $ref: "#/components/schemas/Address"
+            status:
+              type: string
+              enum:
+                - pending
+                - paid
+                - shipped
+                - delivered
+                - cancelled
+              default: pending
+            notes:
+              type: string
+              maxLength: 1000
+              description: "订单备注"
+            tags:
+              type: array
+              items:
+                type: string
+              description: "标签列表"
+
+    SearchFilter:
+      type: object
+      properties:
+        keywords:
+          type: string
+        price_range:
+          type: object
+          properties:
+            min:
+              type: number
+              format: float
+            max:
+              type: number
+              format: float
+        categories:
+          type: array
+          items:
+            type: string
+        sort:
+          type: object
+          properties:
+            field:
+              type: string
+            order:
+              type: string
+              enum:
+                - asc
+                - desc
+
+paths:
+  /users:
+    post:
+      summary: "创建用户（allOf 测试）"
+      description: "测试 UserProfile schema，使用 allOf 组合 BaseEntity 和用户属性"
+      operationId: "createUser"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UserProfile"
+      responses:
+        '201':
+          description: "用户创建成功"
+
+  /users/{id}:
+    get:
+      summary: "获取用户详情"
+      operationId: "getUser"
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: include
+          in: query
+          schema:
+            type: string
+            enum:
+              - profile
+              - address
+              - all
+      responses:
+        '200':
+          description: "成功"
+
+  /orders:
+    post:
+      summary: "创建订单（复杂嵌套测试）"
+      description: "测试 Order schema，包含 allOf、嵌套数组、oneOf 和 anyOf"
+      operationId: "createOrder"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Order"
+      responses:
+        '201':
+          description: "订单创建成功"
+
+  /payments:
+    post:
+      summary: "支付（oneOf 测试）"
+      description: "测试 PaymentMethod，使用 oneOf 支持多种支付方式"
+      operationId: "createPayment"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PaymentMethod"
+      responses:
+        '200':
+          description: "支付成功"
+
+  /discounts:
+    post:
+      summary: "应用折扣（anyOf 测试）"
+      description: "测试 Discount schema，使用 anyOf 支持多种折扣类型"
+      operationId: "applyDiscount"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Discount"
+      responses:
+        '200':
+          description: "折扣应用成功"
+
+  /search:
+    post:
+      summary: "搜索（嵌套对象测试）"
+      description: "测试 SearchFilter schema，包含多层嵌套对象"
+      operationId: "search"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SearchFilter"
+      responses:
+        '200':
+          description: "搜索结果"
+
+  /batch-orders:
+    post:
+      summary: "批量创建订单（数组类型测试）"
+      description: "测试顶层数组类型的 requestBody"
+      operationId: "createBatchOrders"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                $ref: "#/components/schemas/Order"
+              minItems: 1
+              maxItems: 100
+      responses:
+        '201':
+          description: "批量创建成功"
+
+  /users/{id}/addresses:
+    post:
+      summary: "添加用户地址（$ref 测试）"
+      description: "测试 Address schema"
+      operationId: "addUserAddress"
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Address"
+      responses:
+        '201':
+          description: "地址添加成功"
